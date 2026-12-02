@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="Шығындарды есепке алу және бақылау">
+    <title>Шығындар есебі</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 25px;
+            color: #1d4ed8;
+        }
+        .language-btn {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #e2e8f0;
+            cursor: pointer;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+        label {
+            display: block;
+            margin-top: 12px;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 65px;
+        }
+        .add-btn {
+            width: 100%;
+            padding: 13px;
+            margin-top: 18px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            opacity: 0.85;
+        }
+        .total {
+            text-align: center;
+            background: #dbeafe;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .total h2 {
+            margin: 0 0 10px;
+            font-size: 18px;
+        }
+        .total-amount {
+            font-size: 30px;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+        .expense-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+        .expense-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .expense-name {
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+        .expense-amount {
+            color: #2563eb;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .expense-comment {
+            color: #64748b;
+            margin-top: 8px;
+            overflow-wrap: anywhere;
+        }
+        .delete-btn {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: #fee2e2;
+            color: #b91c1c;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+        .empty {
+            text-align: center;
+            color: #94a3b8;
+            padding: 20px;
+        }
+        .message {
+            color: #dc2626;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            h1 {
+                font-size: 20px;
+            }
+            .card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1 id="appTitle">Шығындар есебі</h1>
+        <button class="language-btn" id="languageBtn">
+            RU
+        </button>
+    </header>
+    <section class="total">
+        <h2 id="totalLabel">Жалпы шығын</h2>
+        <div class="total-amount" id="totalAmount">
+            0 ₸
+        </div>
+    </section>
+    <section class="card">
+        <h2 id="formTitle">Жаңа шығын қосу</h2>
+        <form id="expenseForm">
+            <label id="nameLabel" for="expenseName">
+                Шығын атауы
+            </label>
+            <input
+                type="text"
+                id="expenseName"
+                maxlength="100"
+                required
+                placeholder="Мысалы: Азық-түлік"
+            >
+            <label id="amountLabel" for="expenseAmount">
+                Сомасы (₸)
+            </label>
+            <input
+                type="number"
+                id="expenseAmount"
+                min="0.01"
+                max="1000000000000"
+                step="0.01"
+                required
+                placeholder="Мысалы: 5000"
+            >
+            <label id="commentLabel" for="expenseComment">
+                Түсініктеме
+            </label>
+            <textarea
+                id="expenseComment"
+                maxlength="500"
+                placeholder="Қосымша ақпарат..."
+            ></textarea>
+            <button class="add-btn" type="submit" id="addBtn">
+                + Шығын қосу
+            </button>
+            <div class="message" id="message" role="alert"></div>
+        </form>
+    </section>
+    <section class="card">
+        <h2 id="listTitle">Шығындар тізімі</h2>
+        <div id="expenseList">
+            <div class="empty" id="emptyMessage">
+                Әзірге шығындар жоқ
+            </div>
+        </div>
+    </section>
+</div>
+<script>
+    const translations = {
+        kk: {
+            title: "Шығындар есебі",
+            total: "Жалпы шығын",
+            form: "Жаңа шығын қосу",
+            name: "Шығын атауы",
+            amount: "Сомасы (₸)",
+            comment: "Түсініктеме",
+            add: "+ Шығын қосу",
+            list: "Шығындар тізімі",
+            empty: "Әзірге шығындар жоқ",
+            delete: "Жою",
+            placeholderName: "Мысалы: Азық-түлік",
+            placeholderComment: "Қосымша ақпарат...",
+            errorName: "Шығын атауын енгізіңіз!",
+            errorAmount: "Соманы дұрыс енгізіңіз!",
+            errorStorage: "Деректерді сақтау мүмкін болмады.",
+            errorLoad: "Сақталған деректерді оқу мүмкін болмады."
+        },
+        ru: {
+            title: "Учёт расходов",
+            total: "Общая сумма расходов",
+            form: "Добавить новый расход",
+            name: "Название расхода",
+            amount: "Сумма (₸)",
+            comment: "Комментарий",
+            add: "+ Добавить расход",
+            list: "Список расходов",
+            empty: "Расходов пока нет",
+            delete: "Удалить",
+            placeholderName: "Например: Продукты",
+            placeholderComment: "Дополнительная информация...",
+            errorName: "Введите название расхода!",
+            errorAmount: "Введите корректную сумму!",
+            errorStorage: "Не удалось сохранить данные.",
+            errorLoad: "Не удалось загрузить сохранённые данные."
+        }
+    };
+    let currentLanguage = "kk";
+    let expenses = [];
+
+    const form = document.getElementById("expenseForm");
+    const nameInput = document.getElementById("expenseName");
+    const amountInput = document.getElementById("expenseAmount");
+    const commentInput = document.getElementById("expenseComment");
+    const expenseList = document.getElementById("expenseList");
+    const totalAmount = document.getElementById("totalAmount");
+    const message = document.getElementById("message");
+
+    function loadExpenses() {
+        try {
+            const saved = localStorage.getItem("expenses");
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (!Array.isArray(parsed)) {
+                    throw new Error("Invalid data");
+                }
+                expenses = parsed.filter(item =>
+                    item &&
+                    typeof item.id === "string" &&
+                    typeof item.name === "string" &&
+                    item.name.trim().length > 0 &&
+                    item.name.length <= 100 &&
+                    typeof item.amount === "number" &&
+                    Number.isFinite(item.amount) &&
+                    item.amount > 0 &&
+                    item.amount <= 1000000000000 &&
+                    typeof item.comment === "string" &&
+                    item.comment.length <= 500
+                );
+            }
+        } catch (error) {
+            expenses = [];
+            message.textContent = translations[currentLanguage].errorLoad;
+        }
+    }
+
+    function saveExpenses() {
+        try {
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            return true;
+        } catch (error) {
+            message.textContent = translations[currentLanguage].errorStorage;
+            return false;
+        }
+    }
+
+    function calculateTotal() {
+        const total = expenses.reduce(
+            (sum, expense) => sum + expense.amount,
+            0
+        );
+        totalAmount.textContent =
+            total.toLocaleString("ru-RU", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }) + " ₸";
+    }
+
+    function renderExpenses() {
+        expenseList.replaceChildren();
+        if (expenses.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = translations[currentLanguage].empty;
+            expenseList.appendChild(empty);
+        }
+        expenses.forEach(expense => {
+            const item = document.createElement("div");
+            item.className = "expense-item";
+            const top = document.createElement("div");
+            top.className = "expense-top";
+            const name = document.createElement("span");
+            name.className = "expense-name";
+            name.textContent = expense.name;
+            const amount = document.createElement("span");
+            amount.className = "expense-amount";
+            amount.textContent =
+                expense.amount.toLocaleString("ru-RU") + " ₸";
+            top.append(name, amount);
+            const comment = document.createElement("div");
+            comment.className = "expense-comment";
+            comment.textContent = expense.comment;
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "delete-btn";
+            deleteBtn.textContent = translations[currentLanguage].delete;
+            deleteBtn.addEventListener("click", () => {
+                deleteExpense(expense.id);
+            });
+            item.append(top, comment, deleteBtn);
+            expenseList.appendChild(item);
+        });
+        calculateTotal();
+    }
+
+    form.addEventListener("submit", function(event) {
+        event.preventDefault();
+        message.textContent = "";
+        const name = nameInput.value.trim();
+        const amount = Number(amountInput.value);
+        const comment = commentInput.value.trim();
+        const t = translations[currentLanguage];
+        if (!name || name.length > 100) {
+            message.textContent = t.errorName;
+            return;
+        }
+        if (
+            !Number.isFinite(amount) ||
+            amount <= 0 ||
+            amount > 1000000000000
+        ) {
+            message.textContent = t.errorAmount;
+            return;
+        }
+        if (comment.length > 500) {
+            return;
+        }
+        const expense = {
+            id: crypto.randomUUID(),
+            name: name,
+            amount: amount,
+            comment: comment
+        };
+        expenses.push(expense);
+        if (!saveExpenses()) {
+            expenses.pop();
+            return;
+        }
+        form.reset();
+        renderExpenses();
+    });
+
+    function deleteExpense(id) {
+        const previousExpenses = expenses;
+        expenses = expenses.filter(
+            expense => expense.id !== id
+        );
+        if (!saveExpenses()) {
+            expenses = previousExpenses;
+            return;
+        }
+        renderExpenses();
+    }
+
+    function changeLanguage() {
+        currentLanguage =
+            currentLanguage === "kk" ? "ru" : "kk";
+        const t = translations[currentLanguage];
+        document.documentElement.lang = currentLanguage;
+        document.getElementById("appTitle").textContent = t.title;
+        document.getElementById("totalLabel").textContent = t.total;
+        document.getElementById("formTitle").textContent = t.form;
+        document.getElementById("nameLabel").textContent = t.name;
+        document.getElementById("amountLabel").textContent = t.amount;
+        document.getElementById("commentLabel").textContent = t.comment;
+        document.getElementById("addBtn").textContent = t.add;
+        document.getElementById("listTitle").textContent = t.list;
+        nameInput.placeholder = t.placeholderName;
+        commentInput.placeholder = t.placeholderComment;
+        document.getElementById("languageBtn").textContent =
+            currentLanguage === "kk" ? "RU" : "KZ";
+        message.textContent = "";
+        renderExpenses();
+    }
+
+    document.getElementById("languageBtn")
+        .addEventListener("click", changeLanguage);
+
+    loadExpenses();
+    renderExpenses();
+
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js")
+                .catch(error => {
+                    console.error("Service Worker error:", error);
+                });
+        });
+    }
+</script>
+</body>
+</html>
